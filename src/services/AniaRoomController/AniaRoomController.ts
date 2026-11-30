@@ -1,16 +1,7 @@
 import Service from '../Service'
 import Entity from '../../entities/Entity'
 import Entities from '../../configs/entities.config'
-import { webSocketMessage } from '../../events/events'
-import WS_CMD from '../../connectors/wsCommands'
-
-const warmTemperature = 2000
-const warmNormalBrightness = 90
-const warmDimBrightness = 25
-
-const daylightTemperature = 4500
-const daylightNormalBrightness = 175
-const daylightMaxBrightness = 255
+import LightPreset from '../../helpers/LightPreset'
 
 class AniaRoomController extends Service {
   private bedRemote = Entity.tuyaRemote(Entities.sensor.remote.aniaBed)
@@ -18,21 +9,28 @@ class AniaRoomController extends Service {
 
   constructor() {
     super('aniaRoomController')
-    this.bedRemote.onSinglePress(1, () =>
-      this.bedLight.setTemperature(
-        daylightTemperature,
-        daylightNormalBrightness,
-      ),
-    )
-    this.bedRemote.onDoublePress(1, () =>
-      this.bedLight.setTemperature(daylightTemperature, daylightMaxBrightness),
-    )
-    this.bedRemote.onSinglePress(2, () =>
-      this.bedLight.setTemperature(warmTemperature, warmNormalBrightness),
-    )
-    this.bedRemote.onDoublePress(2, () =>
-      this.bedLight.setTemperature(warmTemperature, warmDimBrightness),
-    )
+    const daylight = new LightPreset([
+      {
+        entity: this.bedLight,
+        levels: [
+          { brightness: 175, temperatureInKelvins: 4500 },
+          { brightness: 255, temperatureInKelvins: 4500 },
+        ],
+      },
+    ])
+    const warm = new LightPreset([
+      {
+        entity: this.bedLight,
+        levels: [
+          { brightness: 90, temperatureInKelvins: 2000 },
+          { brightness: 25, temperatureInKelvins: 2000 },
+        ],
+      },
+    ])
+    this.bedRemote.onSinglePress(1, () => daylight.toggleLevel(1))
+    this.bedRemote.onDoublePress(1, () => daylight.toggleLevel(2))
+    this.bedRemote.onSinglePress(2, () => warm.toggleLevel(1))
+    this.bedRemote.onDoublePress(2, () => warm.toggleLevel(2))
     this.bedRemote.onAnyShortPressCount(4, () => this.bedLight.turnOff())
   }
 }

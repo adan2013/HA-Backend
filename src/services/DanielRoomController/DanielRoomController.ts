@@ -40,14 +40,14 @@ class DanielRoomController extends Service {
     super('danielRoomController')
     this.bedRemote.onSinglePress(1, () => this.bedPreset.toggleLevel(1))
     this.bedRemote.onDoublePress(1, () => this.bedPreset.toggleLevel(2))
+    this.bedRemote.onSinglePress(2, () => this.shelvesPreset.toggleLevel(1))
+    this.bedRemote.onDoublePress(2, () => this.shelvesPreset.toggleLevel(2))
     this.bedRemote.onSinglePress(3, () => {
       this.bedLight.turnOff()
       this.shelvesLight.turnOff()
     })
     this.bedRemote.onDoublePress(3, () => this.turnOnAllLights())
     this.bedRemote.onHoldPress(3, () => this.turnOffAllLights())
-    this.bedRemote.onSinglePress(4, () => this.shelvesPreset.toggleLevel(1))
-    this.bedRemote.onDoublePress(4, () => this.shelvesPreset.toggleLevel(2))
   }
 
   private triggerAnotherRemote(remoteId: string, button: string) {

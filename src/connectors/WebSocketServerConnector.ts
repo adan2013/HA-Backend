@@ -1,3 +1,5 @@
+import { readFile } from 'fs/promises'
+import { join } from 'path'
 import { WebSocket, WebSocketServer } from 'ws'
 import {
   anyEntityUpdate,
@@ -127,6 +129,9 @@ class WebSocketServerConnector {
         break
       case WS_CMD.incoming.GET_BACKEND_LOGS:
         void this.getBackendLogs(ws, message)
+        break
+      case WS_CMD.incoming.GET_BACKEND_CHANGELOG:
+        void this.getBackendChangelog(ws, message)
         break
       default:
         webSocketMessage(message.type || 'unknown').emit({
@@ -267,6 +272,39 @@ class WebSocketServerConnector {
       requestId: message.requestId,
       data: this.homeAssistant.getBatteryEntities(),
     })
+  }
+
+  private async getBackendChangelog(
+    ws: WebSocket,
+    { requestId }: IncomingMessage,
+  ) {
+    if (typeof requestId !== 'string' || !requestId) {
+      this.sendCommandResult(
+        ws,
+        requestId,
+        false,
+        undefined,
+        'Invalid changelog request',
+      )
+      return
+    }
+    try {
+      const data = await readFile(join(__dirname, '../../CHANGELOG.md'), 'utf8')
+      this.send(ws, {
+        type: WS_CMD.outgoing.BACKEND_CHANGELOG_RESULT,
+        requestId,
+        data,
+      })
+    } catch (error) {
+      logger.error('Failed to read backend changelog', { error })
+      this.sendCommandResult(
+        ws,
+        requestId,
+        false,
+        undefined,
+        'Backend changelog unavailable',
+      )
+    }
   }
 
   private async getBackendLogs(ws: WebSocket, message: IncomingMessage) {
